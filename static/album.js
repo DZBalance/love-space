@@ -46,19 +46,20 @@ export function mountAlbum(root, { el, button, link, input, label, show, feedbac
     withSubmission(form, status, async (data) => {
       const account = data.get("account").trim().toLowerCase();
       const email = account.includes("@") ? account : account + "@love-space.invalid";
-      const { error } = await client.auth.signInWithPassword({ email, password: data.get("password") });
+      const { data: result, error } = await client.auth.signInWithPassword({ email, password: data.get("password") });
       if (error) throw new Error(error.status === 429 ? "操作太频繁了，请稍后再试。" :
         "登录失败，请检查网络、登录名和密码。");
-      if (!closed) gallery();
+      if (!closed) gallery(result.user.id);
     });
     body.append(form, status);
   }
 
-  function gallery() {
+  function gallery(userID) {
     clear();
     const id = version;
     const active = () => !closed && id === version;
-    const bucket = client.storage.from("love-space-pair");
+    const bucketName = "love-space-pair";
+    const bucket = client.storage.from(bucketName);
     const grid = el("div", { class: "cards" });
     const picker = input("photo", { type: "file", accept: photoTypes, multiple: true, required: true });
     const caption = input("caption", { maxlength: 100, placeholder: "给这一天留句话" });
@@ -91,9 +92,18 @@ export function mountAlbum(root, { el, button, link, input, label, show, feedbac
 
     async function preview(row, frame) {
       try {
-        const { data, error } = await bucket.createSignedUrl(row.path, 60);
+        const [{ data, error }, info] = await Promise.all([
+          bucket.createSignedUrl(row.path, 60), bucket.info(row.path)
+        ]);
         if (!active()) return;
         if (error || new URL(data.signedUrl).origin !== config.url) throw new Error();
+        const meta = info.data?.metadata;
+        row.caption = typeof meta?.caption === "string" ? meta.caption.slice(0, 100) : "";
+        // The byline is only a display hint. All access decisions are made by Storage RLS.
+        const byline = meta?.author ? (meta.author === userID ? " · 我上传的" : " · 对方上传的") : "";
+        row.description.replaceChildren(el("p", { class: "memory-date" }, row.date + byline));
+        if (row.caption) row.description.append(el("h3", {}, row.caption));
+        frame.setAttribute("aria-label", "查看大图 " + row.caption);
         const response = await fetch(data.signedUrl, { cache: "no-store", credentials: "omit", redirect: "error" });
         if (!response.ok) throw new Error();
         const blob = await response.blob();
@@ -131,10 +141,9 @@ export function mountAlbum(root, { el, button, link, input, label, show, feedbac
       if (cards.has(row.path)) return;
       const frame = el("button", { type: "button", class: "memory-image", "data-path": row.path,
         "aria-label": "查看大图 " + (row.caption || "") }, "正在加载…");
-      const date = new Date(row.uploaded_at).toLocaleDateString("zh-CN");
-      const card = el("article", { class: "memory-card" }, frame, el("div", { class: "memory-caption" },
-        el("p", { class: "memory-date" }, date + (row.mine ? " · 我上传的" : " · 对方上传的")),
-        row.caption && el("h3", {}, row.caption)));
+      row.date = new Date(row.uploaded_at).toLocaleDateString("zh-CN");
+      row.description = el("div", { class: "memory-caption" }, el("p", { class: "memory-date" }, row.date));
+      const card = el("article", { class: "memory-card" }, frame, row.description);
       cards.set(row.path, row);
       grid.insertBefore(card, before);
       observer.observe(frame);
@@ -147,18 +156,20 @@ export function mountAlbum(root, { el, button, link, input, label, show, feedbac
       refresh.disabled = more.disabled = true;
       if (!loaded || manual) show(sync, "正在同步照片…");
       try {
-        const { data, error, status: code } = await client.rpc("love_album_page", {
-          page_size: 13, start_at: append ? cards.size : 0
-        });
+        const [access, { data, error }] = await Promise.all([
+          client.storage.getBucket(bucketName),
+          bucket.list("", { limit: 13, offset: append ? cards.size : 0,
+            sortBy: { column: "created_at", order: "desc" } })
+        ]);
         if (!active()) return;
-        if (code === 401 || code === 403 || error?.code === "42501") {
+        if ([401, 403, 404].includes(Number(access.error?.statusCode ?? error?.statusCode))) {
           clear();
           await client.auth.signOut({ scope: "local" });
           login("此账号没有双人相册权限，或登录已失效。");
           return;
         }
-        if (error || !Array.isArray(data)) throw new Error();
-        const fresh = data.slice(0, 12);
+        if (access.error || access.data?.public !== false || error || !Array.isArray(data)) throw new Error();
+        const fresh = data.slice(0, 12).map((file) => ({ path: file.name, uploaded_at: file.created_at }));
         const before = append ? null : grid.firstChild;
         // Catch up after both partners have added many photos while a tab was asleep.
         if (!append && cards.size && !fresh.some((row) => cards.has(row.path))) {
@@ -191,7 +202,7 @@ export function mountAlbum(root, { el, button, link, input, label, show, feedbac
           if (!active()) return;
           const { error } = await bucket.upload(crypto.randomUUID() + ".jpg", jpeg, {
             contentType: "image/jpeg", cacheControl: "0", upsert: false,
-            metadata: { caption: data.get("caption").trim() }
+            metadata: { caption: data.get("caption").trim(), author: userID }
           });
           if (error) throw new Error("上传失败，请检查网络、权限和存储空间。");
           count++;
@@ -239,7 +250,7 @@ export function mountAlbum(root, { el, button, link, input, label, show, feedbac
     subscription = client.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") login();
     }).data.subscription;
-    if (data.session) gallery();
+    if (data.session) gallery(data.session.user.id);
     else login();
   })().catch(() => show(status, "无法启动双人相册，请允许浏览器保存站点数据后刷新。", true));
   return () => {

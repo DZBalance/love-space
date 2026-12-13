@@ -31,7 +31,7 @@ node scripts/preview-pages.mjs
 
 初次配置需要一个专用于 LOVE SPACE 的 Supabase 项目。可选 Free 计划，存储和流量有额度限制，项目也可能因长期不活跃暂停。保留原片备份。
 
-1. 在 Supabase 的 SQL Editor 执行 [双人相册迁移](supabase/migrations/202612130001_shared_album.sql)。仅使用 Pages 时运行这一个文件即可。它会创建私有桶 `love-space-pair`、成员表和权限规则。
+1. 在 Supabase 的 SQL Editor 依次执行 [双人相册迁移](supabase/migrations/202612130001_shared_album.sql) 和 [相册读取权限](supabase/migrations/202612130002_album_storage_list.sql)。仅使用 Pages 时运行这两个文件即可。它们会创建私有桶 `love-space-pair`、成员表和权限规则。网页通过 Supabase Storage 读取列表，无需 Data API。
 2. 在 Authentication → Users 中为两位成员分别创建已确认的邮箱账号，或使用两人已有的已验证账号。每人使用自己的密码。核对两个账号的 User UID，在 SQL Editor 将下方两个占位符替换成相应 UID 后执行。请勿将真实账号信息提交到仓库。
 
 ```sql

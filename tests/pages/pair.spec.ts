@@ -27,10 +27,16 @@ test("two separate mobile sessions share photos, guests see no gallery, logout c
         return route.fulfill({ headers, json: { access_token: jwt, refresh_token: "fixture", token_type: "bearer", expires_in: 3600, user } });
       }
       if (path === "/auth/v1/logout") return route.fulfill({ headers, status: 204 });
-      if (path === "/rest/v1/rpc/love_album_page") {
-        if (name === "visitor") return route.fulfill({ headers, status: 403, json: { code: "42501" } });
-        return route.fulfill({ headers, json: photos.map(p => ({ path: p.path, caption: p.caption,
-          mine: p.author === uid, uploaded_at: new Date().toISOString() })) });
+      if (path === "/storage/v1/bucket/love-space-pair") {
+        if (name === "visitor") return route.fulfill({ headers, status: 404, json: { statusCode: "404", message: "Bucket not found" } });
+        return route.fulfill({ headers, json: { id: "love-space-pair", public: false } });
+      }
+      if (path === "/storage/v1/object/list/love-space-pair") {
+        return route.fulfill({ headers, json: photos.map(p => ({ name: p.path, created_at: new Date().toISOString() })) });
+      }
+      if (path.includes("/object/info/")) {
+        const item = photos.find(p => path.endsWith(p.path))!;
+        return route.fulfill({ headers, json: { metadata: { caption: item.caption, author: item.author } } });
       }
       if (path.startsWith("/storage/v1/object/sign/")) {
         if (req.method() === "POST") return route.fulfill({ headers, json: { signedURL: path.slice("/storage/v1".length) + "?token=fixture" } });

@@ -5,7 +5,9 @@ import { PGlite } from "@electric-sql/pglite";
 
 // Model only the Supabase tables touched by this migration. PostgreSQL executes the actual policies.
 const db = await PGlite.create();
-const sql = await readFile(new URL("../supabase/migrations/202612130001_shared_album.sql", import.meta.url), "utf8");
+const sql = (await Promise.all(["202612130001_shared_album.sql", "202612130002_album_storage_list.sql"].map(
+  file => readFile(new URL("../supabase/migrations/" + file, import.meta.url), "utf8")
+))).join("\n");
 const people = Array.from({ length: 3 }, () => ({ user: randomUUID(), session: randomUUID() }));
 const runAs = async (who) => {
   await db.exec("reset role");
@@ -29,6 +31,8 @@ try {
     create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects(name text, bucket_id text, owner_id text, user_metadata jsonb, created_at timestamptz default now());
     alter table storage.objects enable row level security;
+    alter table storage.buckets enable row level security;
+    grant select on storage.buckets to authenticated, anon;
     grant usage on schema auth, storage to authenticated, anon;
     grant select, insert on storage.objects to authenticated, anon;
   `);
@@ -42,6 +46,7 @@ try {
   await assert.rejects(db.query("insert into love.album_members values (3, $1)", [people[2].user]), { code: "23514" });
   assert.equal((await db.query("select public from storage.buckets")).rows[0].public, false);
   await runAs(people[0]);
+  assert.equal((await db.query("select id from storage.buckets")).rows.length, 1);
   await add();
   await runAs(people[1]);
   assert.equal((await read())[0].mine, false);
@@ -53,6 +58,7 @@ try {
   await db.query("delete from auth.sessions where id = $1", [people[0].session]);
   for (const denied of [null, people[2], people[0]]) {
     await runAs(denied);
+    assert.equal((await db.query("select id from storage.buckets")).rows.length, 0);
     assert.equal(await objects(), 0);
     await assert.rejects(read(), { code: "42501" });
     await assert.rejects(add(), { code: "42501" });
