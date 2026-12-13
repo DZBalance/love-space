@@ -25,8 +25,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --prod --frozen-lockfile --ignore-scripts
       - uses: actions/configure-pages@v5
       - run: node scripts/build-pages.mjs
+        env:
+          PAGES_SUPABASE_URL: ${{ vars.PAGES_SUPABASE_URL }}
+          PAGES_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PAGES_SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

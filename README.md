@@ -13,14 +13,36 @@ LOVE SPACE 是可公开分享的情侣纪念空间。GitHub Pages 版采用 HTML
 
 ### 运行和测试
 
-构建和预览只需要 Node.js 24，无需安装 npm 依赖。启动本地预览后打开 http://127.0.0.1:3211/love-space/。
+使用 Node.js 24 和 pnpm 11。启动本地预览后打开 http://127.0.0.1:3211/love-space/。
 
 ```powershell
+pnpm install --frozen-lockfile
 node scripts/build-pages.mjs
 node scripts/preview-pages.mjs
 ```
 
 浏览器回归测试使用 `pnpm test:pages`，覆盖桌面、平板和手机宽度、项目子路径、重载后保存、备份恢复和浏览器间隔离。
+
+### 让两部手机共用一个私密相册
+
+两人打开同一个 `#/photos` 页面，分别用各自的账号登录，点击**上传到双人相册**。页面打开时每 15 秒同步一次，也可以点**刷新照片**。切回前台会立即检查新照片。关闭标签页后可能需要重新登录。**仅存到我的手账**只写入当前浏览器。已有手账不会自动上传，公开照片墙也不会显示私密照片。
+
+初次配置需要一个专用于 LOVE SPACE 的 Supabase 项目。可选 Free 计划，存储和流量有额度限制，项目也可能因长期不活跃暂停。保留原片备份。
+
+1. 在 Supabase 的 SQL Editor 执行 [双人相册迁移](supabase/migrations/202612130001_shared_album.sql)。仅使用 Pages 时运行这一个文件即可。它会创建私有桶 `love-space-pair`、成员表和权限规则。
+2. 在 Authentication → Users 中为两位成员分别创建已确认的邮箱账号，或使用两人已有的已验证账号。每人使用自己的密码。核对两个账号的 User UID，在 SQL Editor 将下方两个占位符替换成相应 UID 后执行。请勿将真实账号信息提交到仓库。
+
+```sql
+insert into love.album_members (seat, user_id)
+values (1, '第一位成员的 UUID'), (2, '第二位成员的 UUID');
+```
+
+3. 在 Supabase Connect 面板复制 Project URL，从 Settings → API Keys 复制 Publishable key。到 GitHub 仓库 Settings → Secrets and variables → Actions → Variables，分别添加 `PAGES_SUPABASE_URL` 和 `PAGES_SUPABASE_PUBLISHABLE_KEY`。这两项会被编译进网页。不要填写数据库口令、secret 或 service_role。两项都留空时网页只提供本机保存。要在本机测试真实项目，可以把这两个值写入不提交的 `.env.local`，运行 `node --env-file=.env.local scripts/build-pages.mjs`。
+4. 在 Actions → Deploy LOVE SPACE to GitHub Pages → Run workflow 重新发布 main。用两台设备分别登录，上传无敏感内容的测试图，确认对方能看到，未登录访问者只能看到公开内容。
+
+每次最多 12 张，每张源文件不超过 25 MB。浏览器先将照片转为长边不超过 2048 像素的 JPG，再发送到私有桶，保留第一帧并移除 EXIF。图片读取使用 60 秒有效的签名链接。已发出的链接在有效期内仍可使用。账号权限由数据库中的两个成员 UID 及有效的 Supabase 会话共同决定。相册以外的媒体与笔记仍存在本机。
+
+`node scripts/check-album.mjs` 在内存 PostgreSQL 中检查真实迁移和权限规则。`pnpm test:pages` 中的双人测试使用独立的 `dist-test` 和模拟 Supabase 接口。测试构建不上传 GitHub Pages。浏览器端使用 [supabase-js](https://github.com/supabase/supabase-js) 和按需加载的 [heic-to](https://github.com/hoppergee/heic-to)（LGPL-3.0，版本见锁文件），构建时一并复制依赖的许可文件。
 
 ### 发布
 

@@ -1,5 +1,7 @@
-import { checkMedia, cleanEntry, cleanSettings, daysBetween, defaults, kinds, localDate, mediaFromBackup, nextAnniversary, readPublic } from "./entries.js";
+import { cleanEntry, cleanSettings, daysBetween, defaults, kinds, localDate, mediaFromBackup, nextAnniversary, readPublic } from "./entries.js";
 import { getSettings, importEntries, listEntries, putEntry, putSettings, removeEntry } from "./storage.js";
+import { mountAlbum } from "./album.js";
+import { preparePhoto, photoTypes } from "./photo.js";
 
 const view = document.querySelector("#view");
 const pages = {
@@ -20,6 +22,7 @@ const publicData = fetch("./public-content.json").then((response) => {
 }).then(readPublic).catch(() => ({ settings: defaults, entries: [], unavailable: true }));
 let generation = 0;
 let flash = "";
+let closeAlbum;
 
 function el(tag, attributes, ...children) {
   const element = document.createElement(tag);
@@ -122,6 +125,12 @@ function countdown(date) {
 function collection(page, entries) {
   const [kind, title, intro] = page;
   const rows = sorted(entries.filter((entry) => entry.kind === kind));
+  if (kind === "photo") {
+    const album = el("div", { class: "pair-album" });
+    closeAlbum = mountAlbum(album, { el, button, link, input, label, show, feedback, withSubmission });
+    return section("content-page", heading(title, intro), album,
+      rows.length ? [el("h2", { class: "public-photo-title" }, "公开照片"), cards(rows)] : null);
+  }
   if (kind === "event") rows.reverse();
   const listing = kind === "anniversary" ? el("div", { class: "anniversary-grid" }, rows.map((row) => {
     const date = nextAnniversary(row, localDate());
@@ -189,11 +198,11 @@ function go(hash, message = "") {
   else location.hash = hash;
 }
 
-function editor(row, loaded) {
+function editor(row, loaded, initialKind = "diary") {
   const status = feedback();
   const kind = el("select", { name: "kind" }, Object.entries(kinds).map(([value, { label }]) =>
-    el("option", { value, selected: value === (row?.kind ?? "diary") }, label)));
-  const file = input("file", { type: "file", accept: "image/*,audio/*,video/*" });
+    el("option", { value, selected: value === (row?.kind ?? initialKind) }, label)));
+  const file = input("file", { type: "file" });
   const clearMedia = row?.media && el("label", { class: "check" }, input("removeMedia", { type: "checkbox" }), "移除原附件");
   const form = el("form", { class: "panel form" }, status,
     label("标题", input("title", { value: row?.title, required: true, maxlength: 120 })),
@@ -205,7 +214,11 @@ function editor(row, loaded) {
     label(row?.media ? "更换附件（25 MB 以内）" : "添加照片、音频或视频（25 MB 以内）", file), clearMedia,
     button("保存回忆", "primary", { type: "submit" }));
   const annual = form.querySelector("[name='annual']").parentElement;
-  const updateAnnual = () => { annual.hidden = kind.value !== "anniversary"; };
+  const updateAnnual = () => {
+    annual.hidden = kind.value !== "anniversary";
+    file.accept = kind.value === "photo" ? photoTypes : "image/*,audio/*,video/*,.heic,.heif";
+    file.required = kind.value === "photo" && !row?.media;
+  };
   kind.addEventListener("change", updateAnnual);
   updateAnnual();
   withSubmission(form, status, async (data) => {
@@ -214,8 +227,12 @@ function editor(row, loaded) {
       annual: data.has("annual")
     });
     const attachment = data.get("file");
-    if (attachment.name) entry.media = checkMedia(attachment);
+    if (attachment.name) {
+      show(status, "正在处理附件…");
+      entry.media = await preparePhoto(attachment, false);
+    }
     else if (row?.media && !data.has("removeMedia")) entry.media = row.media;
+    if (entry.kind === "photo" && !entry.media?.type.startsWith("image/")) throw new Error("请添加一张照片。");
     await putEntry(entry);
     go(memoryPath(entry, true));
   });
@@ -225,7 +242,8 @@ function editor(row, loaded) {
       try { await removeEntry(row.id); go("#/notebook", "回忆已删除。"); }
       catch (error) { show(status, error?.message || "无法删除，请重试。", true); }
     } }));
-  return section("short-page", link("#/notebook", "← 返回手账"), heading(loaded ? "编辑回忆" : "写一份回忆"), form, remove);
+  return section("short-page", link("#/notebook", "← 返回手账"),
+    heading(loaded ? "编辑回忆" : "写一份回忆", "只保存到当前浏览器，不会上传到双人相册。"), form, remove);
 }
 
 function download(name, data) {
@@ -326,6 +344,8 @@ function notebook(entries, settings) {
 
 async function render() {
   const current = ++generation;
+  closeAlbum?.();
+  closeAlbum = undefined;
   const route = (location.hash.startsWith("#/") ? location.hash.slice(2) : "").split("/");
   const [page, action, id] = route;
   let content;
@@ -334,7 +354,7 @@ async function render() {
       const [entries, settings] = await Promise.all([listEntries(), getSettings()]);
       if (current !== generation) return;
       const row = entries.find((entry) => entry.id === id);
-      if (action === "new") content = editor();
+      if (action === "new") content = editor(null, false, id === "photo" ? "photo" : "diary");
       else if (action === "edit" && row) content = editor(row, true);
       else if (action === "entry" || action === "edit") content = detail(row, true);
       else content = notebook(entries, settings ?? defaults);

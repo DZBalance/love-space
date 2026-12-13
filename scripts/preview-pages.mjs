@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 
-const root = resolve("dist");
+const root = resolve(process.env.LOVE_PAGES_TEST === "1" ? "dist-test" : "dist");
 const port = Number(process.env.LOVE_PAGES_PORT ?? "3211");
 const prefix = "/love-space/";
 const contentTypes = {
