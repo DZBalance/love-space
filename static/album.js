@@ -39,15 +39,16 @@ export function mountAlbum(root, { el, button, link, input, label, show, feedbac
     clear();
     if (reason) show(status, reason, true);
     const form = el("form", { class: "form panel pair-login" },
-      label("邮箱", input("email", { type: "email", autocomplete: "username", required: true })),
+      label("登录名或邮箱", input("account", { type: "text", autocapitalize: "none",
+        autocomplete: "username", spellcheck: "false", maxlength: 254, required: true })),
       label("密码", input("password", { type: "password", autocomplete: "current-password", required: true })),
       button("登录双人相册", "primary", { type: "submit" }));
     withSubmission(form, status, async (data) => {
-      const { error } = await client.auth.signInWithPassword({
-        email: data.get("email").trim(), password: data.get("password")
-      });
+      const account = data.get("account").trim().toLowerCase();
+      const email = account.includes("@") ? account : account + "@love-space.invalid";
+      const { error } = await client.auth.signInWithPassword({ email, password: data.get("password") });
       if (error) throw new Error(error.status === 429 ? "操作太频繁了，请稍后再试。" :
-        "登录失败，请检查网络、邮箱和密码。");
+        "登录失败，请检查网络、登录名和密码。");
       if (!closed) gallery();
     });
     body.append(form, status);
