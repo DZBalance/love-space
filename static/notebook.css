@@ -1,0 +1,35 @@
+[hidden] { display: none !important; }
+.site-moon { width: 30px; height: 30px; object-fit: cover; border: 1px solid #e2bcd25c; border-radius: 50%; }
+.primary-nav { display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); min-width: 0; color: #ddd0dd; font-size: 14px; }
+.primary-nav a, .header-admin { min-height: 44px; display: inline-flex; align-items: center; }
+.primary-nav a:hover, .primary-nav a[aria-current] { color: #fff1f2; text-decoration: underline; text-underline-offset: 6px; }
+.header-admin[aria-current] { background: #60435a; }
+#main-content:focus { outline: none; }
+.public-extra { display: flex; flex-wrap: wrap; gap: 12px 22px; margin-bottom: 36px; }
+.memory-symbol { font: 35px/1 var(--serif); }
+.memory-card { position: relative; }
+.entry-photo { max-height: min(60vh, 640px); object-fit: contain; margin: 0 auto; border-radius: 5px; }
+.entry-body { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: 20px; font-size: 16px; }
+.notebook-note { padding: 16px 18px; background: #efe2eb; border-left: 2px solid #caaabc; border-radius: 5px; margin-bottom: 20px; }
+.notebook-note p { overflow-wrap: anywhere; }
+.notebook-list { margin: 20px 0; }
+.notebook-tools { margin-top: 10px; }
+.notebook-tools summary, .delete-entry summary { font-weight: 600; color: #634662; cursor: pointer; min-height: 32px; }
+.notebook-tools .form { padding: 8px 0 0; max-width: 430px; }
+.notebook-tools .muted { margin-block: 8px 12px; }
+.delete-entry { margin-top: 16px; }
+.delete-entry button { margin-top: 8px; }
+.action-row input[type="search"], .action-row select { width: auto; max-width: 100%; }
+.action-row input[type="search"] { min-width: 180px; flex: 1; }
+
+@media (max-width: 760px) {
+  .header-inner { flex-wrap: wrap; gap: 0 12px; padding-top: 7px; }
+  .header-admin { padding-inline: 12px; }
+  .primary-nav { order: 3; flex: 1 0 100%; justify-content: space-between; gap: 6px; font-size: 13px; }
+  .hero { min-height: 620px; }
+  .hero-inner { padding-bottom: 38px; }
+  .entry-body { font-size: 16px; }
+}
+@media (max-width: 360px) {
+  .form-grid { grid-template-columns: 1fr; }
+}

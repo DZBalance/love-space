@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="LOVE SPACE，两个人的小宇宙。收藏照片、日记和重要的日子。">
+    <meta name="theme-color" content="#211a2d">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>Love Space · 我们的小宇宙</title>
+    <link rel="icon" href="./moon.png" type="image/png">
+    <link rel="stylesheet" href="./site.css">
+    <link rel="stylesheet" href="./notebook.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳到正文</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#/"><img class="site-moon" src="./moon.png" alt="">Love Space</a>
+        <nav class="primary-nav" aria-label="网站导航">
+          <a href="#/photos">照片墙</a>
+          <a href="#/diary">恋爱日记</a>
+          <a href="#/timeline">时间轴</a>
+          <a href="#/anniversaries">纪念日</a>
+        </nav>
+        <a class="header-admin" href="#/notebook">我的手账</a>
+      </div>
+    </header>
+    <main id="main-content" tabindex="-1">
+      <noscript><div class="container content-page"><h1>Love Space</h1><p>请启用 JavaScript 以浏览纪念册和打开本地手账。</p></div></noscript>
+      <div id="view" aria-live="off"></div>
+    </main>
+    <footer class="site-footer"><div class="footer-inner">
+      <a class="brand" href="#/">Love Space</a>
+      <p>A LITTLE UNIVERSE, JUST FOR YOU.</p>
+    </div></footer>
+  </body>
+</html>

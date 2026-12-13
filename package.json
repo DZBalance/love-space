@@ -1,0 +1,52 @@
+{
+  "name": "love-space",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "build:pages": "node scripts/build-pages.mjs",
+    "preview:pages": "node scripts/preview-pages.mjs",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "tsx scripts/manage.ts migrate",
+    "db:check": "tsx scripts/check-db.ts",
+    "admin:init": "tsx scripts/manage.ts init",
+    "data:backup": "tsx scripts/manage.ts backup",
+    "data:restore": "tsx scripts/manage.ts restore",
+    "data:check": "tsx scripts/check-restore.ts",
+    "test": "playwright test",
+    "test:visual": "playwright test --config playwright.visual.config.ts",
+    "test:pages": "playwright test --config playwright.pages.config.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.0",
+    "@supabase/supabase-js": "^2.110.0",
+    "file-type": "^22.0.1",
+    "lucide-react": "^0.575.0",
+    "next": "16.4.6",
+    "pg": "^8.16.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-markdown": "^10.1.0",
+    "sharp": "^0.35.5",
+    "tus-js-client": "^4.3.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@next/eslint-plugin-next": "16.4.6",
+    "@playwright/test": "^1.56.1",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^9.39.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.0"
+  },
+  "packageManager": "pnpm@11.25.0"
+}

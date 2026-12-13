@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.love-space/
+.next-e2e/
+.vercel/
+.env*
+!.env.example
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+dist/
